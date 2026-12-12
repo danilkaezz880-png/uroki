@@ -170,4 +170,328 @@ jobs:
                   <LinearLayout
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:layout_alignParentTop="true
+                      android:layout_alignParentTop="true                      android:orientation="horizontal">
+
+                      <LinearLayout
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:orientation="vertical">
+
+                          <TextView
+                              android:id="@+id/tvMeta"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:maxLines="1"
+                              android:textColor="#9AA0AA"
+                              android:textSize="9sp"
+                              android:textStyle="bold" />
+
+                          <TextView
+                              android:id="@+id/tvSubject"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:layout_marginTop="2dp"
+                              android:ellipsize="end"
+                              android:maxLines="2"
+                              android:textColor="#FFFFFF"
+                              android:textSize="19sp"
+                              android:textStyle="bold" />
+                      </LinearLayout>
+
+                      <TextView
+                          android:id="@+id/tvList"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginStart="6dp"
+                          android:textColor="#9AA0AA"
+                          android:textSize="9sp" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_alignParentBottom="true"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal">
+
+                      <TextView
+                          android:id="@+id/tvNum"
+                          android:layout_width="32dp"
+                          android:layout_height="32dp"
+                          android:background="@drawable/bg_circle"
+                          android:gravity="center"
+                          android:textColor="#FFFFFF"
+                          android:textSize="13sp"
+                          android:textStyle="bold" />
+
+                      <LinearLayout
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginStart="8dp"
+                          android:orientation="vertical">
+
+                          <TextView
+                              android:id="@+id/tvLabel"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:textColor="#9AA0AA"
+                              android:textSize="9sp" />
+
+                          <TextView
+                              android:id="@+id/tvBig"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:textColor="#FFFFFF"
+                              android:textSize="12sp"
+                              android:textStyle="bold" />
+
+                          <Chronometer
+                              android:id="@+id/chrono"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:textColor="#FFFFFF"
+                              android:textSize="14sp"
+                              android:textStyle="bold" />
+                      </LinearLayout>
+                  </LinearLayout>
+              </RelativeLayout>
+          </FrameLayout>
+          EOF          cat > app/src/main/java/app/uroki/MainActivity.java <<'EOF'
+          package app.uroki;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.widget.TextView;
+
+          public class MainActivity extends Activity {
+              @Override
+              protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  TextView t = new TextView(this);
+                  t.setText("Виджет «Уроки» установлен.\n\nЗажми пустое место на рабочем столе → Виджеты → Уроки.");
+                  t.setTextSize(18);
+                  t.setPadding(48, 120, 48, 48);
+                  setContentView(t);
+                  LessonWidget.refresh(this);
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/app/uroki/LessonWidget.java <<'EOF'
+          package app.uroki;
+
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.os.SystemClock;
+          import android.text.SpannableStringBuilder;
+          import android.text.Spanned;
+          import android.text.style.ForegroundColorSpan;
+          import android.text.style.StyleSpan;
+          import android.view.View;
+          import android.widget.RemoteViews;
+          import java.util.Calendar;
+
+          public class LessonWidget extends AppWidgetProvider {
+              static final String ACT = "app.uroki.REFRESH";
+
+              // ===== ЗВОНКИ (минуты от полуночи) =====
+              static final int[] START = {450, 485, 520, 555, 590, 625, 665};
+              static final int[] END   = {480, 515, 550, 585, 620, 655, 695};
+              static final String[] T_START = {"07:30", "08:05", "08:40", "09:15", "09:50", "10:25", "11:05"};
+              static final String[] T_END   = {"08:00", "08:35", "09:10", "09:45", "10:20", "10:55", "11:35"};
+
+              // ===== РАСПИСАНИЕ =====
+              // {номер урока, полное название, короткое название, кабинет (можно "")}
+              static String[][] day(int dow) {
+                  switch (dow) {
+                      case Calendar.MONDAY:
+                          return new String[][]{
+                              {"1", "Человек и общество", "Чел. и общ.", ""},
+                              {"2", "География", "География", ""},
+                              {"5", "Русская литература", "Рус. лит.", ""},
+                              {"6", "Алгебра", "Алгебра", ""}
+                          };
+                      case Calendar.TUESDAY:
+                          return new String[][]{
+                              // TODO: впиши вторник
+                          };
+                      case Calendar.WEDNESDAY:
+                          return new String[][]{
+                              {"1", "История", "История", ""},
+                              {"2", "Русский язык", "Рус. язык", ""},
+                              {"3", "Информатика (1 группа)", "Информатика", ""},
+                              {"4", "Физическая культура", "Физ-ра", ""},
+                              {"5", "История развития религий", "Ист. религий", ""}
+                          };
+                      case Calendar.THURSDAY:
+                          return new String[][]{
+                              // TODO: 1 урок четверга не было видно
+                              {"2", "Физика.Астрономия", "Физика", ""},
+                              {"3", "Русская литература", "Рус. лит.", ""},
+                              {"4", "Геометрия", "Геометрия", ""},
+                              {"5", "История", "История", ""},
+                              {"6", "Биология", "Биология", ""}
+                          };
+                      case Calendar.FRIDAY:
+                          return new String[][]{
+                              {"1", "Кыргызская литература", "Кырг. лит.", ""},
+                              {"2", "Физика.Астрономия", "Физика", ""},
+                              {"3", "Алгебра", "Алгебра", ""},
+                              {"4", "Русский язык", "Рус. язык", ""},
+                              {"5", "Биология", "Биология", ""},
+                              {"6", "Химия", "Химия", ""}
+                          };
+                      case Calendar.SATURDAY:
+                          return new String[][]{
+                              {"1", "География", "География", ""},
+                              {"2", "Технология", "Технология", ""},
+                              {"3", "Химия", "Химия", ""},
+                              {"5", "Физическая культура", "Физ-ра", ""},
+                              {"6", "Алгебра", "Алгебра", ""},
+                              {"7", "Классный час", "Классный час", ""}
+                          };
+                      default:
+                          return new String[0][];
+                  }
+              }
+              // =======================================              static PendingIntent pending(Context c) {
+                  Intent i = new Intent(c, LessonWidget.class).setAction(ACT);
+                  return PendingIntent.getBroadcast(c, 0, i,
+                          PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+              }
+
+              static void refresh(Context c) {
+                  AppWidgetManager m = AppWidgetManager.getInstance(c);
+                  int[] ids = m.getAppWidgetIds(new ComponentName(c, LessonWidget.class));
+                  if (ids == null || ids.length == 0) return;
+
+                  Calendar cal = Calendar.getInstance();
+                  long nowMs = cal.getTimeInMillis();
+                  int nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+                  String[][] L = day(cal.get(Calendar.DAY_OF_WEEK));
+
+                  Calendar tm = (Calendar) cal.clone();
+                  tm.add(Calendar.DAY_OF_YEAR, 1);
+                  tm.set(Calendar.HOUR_OF_DAY, 0);
+                  tm.set(Calendar.MINUTE, 1);
+                  tm.set(Calendar.SECOND, 0);
+                  tm.set(Calendar.MILLISECOND, 0);
+                  long nextAt = tm.getTimeInMillis();
+
+                  RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget);
+
+                  if (L.length == 0) {
+                      rv.setTextViewText(R.id.tvMeta, "");
+                      rv.setTextViewText(R.id.tvSubject, "Сегодня уроков нет");
+                      rv.setTextViewText(R.id.tvList, "");
+                      rv.setTextViewText(R.id.tvNum, "–");
+                      rv.setTextViewText(R.id.tvLabel, "Выходной");
+                      rv.setViewVisibility(R.id.tvBig, View.GONE);
+                      rv.setViewVisibility(R.id.chrono, View.GONE);
+                  } else {
+                      int idx = -1;
+                      for (int i = 0; i < L.length; i++) {
+                          int k = Integer.parseInt(L[i][0]) - 1;
+                          if (nowMin < END[k]) { idx = i; break; }
+                      }
+                      boolean done = idx < 0;
+                      if (done) idx = L.length - 1;
+                      int n = Integer.parseInt(L[idx][0]) - 1;
+
+                      String room = L[idx][3];
+                      String meta = (room.isEmpty() ? "" : "каб. " + room + "   ")
+                              + "УРОК " + L[idx][0] + "   " + T_START[n] + "–" + T_END[n];
+                      rv.setTextViewText(R.id.tvMeta, meta);
+                      rv.setTextViewText(R.id.tvSubject, L[idx][1]);
+                      rv.setTextViewText(R.id.tvNum, L[idx][0]);
+
+                      SpannableStringBuilder sb = new SpannableStringBuilder();
+                      for (int i = 0; i < L.length; i++) {
+                          String line = L[i][0] + ". " + L[i][2]
+                                  + (L[i][3].isEmpty() ? "" : " (" + L[i][3] + ")");
+                          int s = sb.length();
+                          sb.append(line);
+                          boolean cur = (i == idx);
+                          sb.setSpan(new ForegroundColorSpan(cur ? Color.WHITE : Color.parseColor("#9AA0AA")),
+                                  s, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                          if (cur) {
+                              sb.setSpan(new StyleSpan(Typeface.BOLD), s, sb.length(),
+                                      Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                          }
+                          if (i < L.length - 1) sb.append("\n");
+                      }
+                      rv.setTextViewText(R.id.tvList, sb);
+
+                      if (done) {
+                          rv.setTextViewText(R.id.tvLabel, "Уроки");
+                          rv.setTextViewText(R.id.tvBig, "закончились");
+                          rv.setViewVisibility(R.id.tvBig, View.VISIBLE);
+                          rv.setViewVisibility(R.id.chrono, View.GONE);
+                      } else {
+                          boolean inLesson = nowMin >= START[n];
+                          int target = inLesson ? END[n] : START[n];
+                          rv.setTextViewText(R.id.tvLabel,
+                                  inLesson ? "До конца" : (idx == 0 ? "До начала" : "До урока"));
+                          long left = (target * 60L - (nowMin * 60L + cal.get(Calendar.SECOND))) * 1000L
+                                  - cal.get(Calendar.MILLISECOND);
+                          rv.setViewVisibility(R.id.tvBig, View.GONE);
+                          rv.setViewVisibility(R.id.chrono, View.VISIBLE);
+                          rv.setChronometerCountDown(R.id.chrono, true);
+                          rv.setChronometer(R.id.chrono, SystemClock.elapsedRealtime() + left, null, true);
+                          nextAt = nowMs + left + 1500;
+                      }
+                  }
+
+                  nextAt = Math.min(nextAt, nowMs + 10 * 60 * 1000L);
+
+                  PendingIntent pi = pending(c);
+                  rv.setOnClickPendingIntent(R.id.root, pi);
+                  m.updateAppWidget(ids, rv);
+
+                  AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                  am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextAt, pi);
+              }
+
+              @Override
+              public void onReceive(Context c, Intent i) {
+                  super.onReceive(c, i);
+                  if (ACT.equals(i.getAction())) refresh(c);
+              }
+
+              @Override
+              public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+                  refresh(c);
+              }
+
+              @Override
+              public void onDisabled(Context c) {
+                  AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                  am.cancel(pending(c));
+              }
+          }
+          EOF      # build
+
+      - name: Build APK
+        working-directory: uroki
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Uroki-widget-apk
+          path: uroki/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish release (direct APK link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp uroki/app/build/outputs/apk/debug/app-debug.apk Uroki.apk
+          gh release create "v${{ github.run_number }}" Uroki.apk --repo "${{ github.repository }}" --title "Уроки v${{ github.run_number }}" --notes "APK виджета" || true
